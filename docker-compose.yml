@@ -1,0 +1,53 @@
+services:
+
+  api:
+    build: .
+    container_name: api
+
+    environment:
+        - GEMINI_API_KEY=${GEMINI_API_KEY}
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - .:/app
+
+    depends_on:
+      - postgres
+      - redis
+
+
+  postgres:
+    image: postgres:16
+
+    environment:
+      POSTGRES_DB: finance_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+
+    ports:
+      - "5432:5432"
+
+
+  redis:
+    image: redis:7
+
+    ports:
+      - "6379:6379"
+
+
+  worker:
+    build: .    
+
+    command: celery -A app.workers.tasks worker --loglevel=info
+
+    environment:
+       - GEMINI_API_KEY=${GEMINI_API_KEY}
+
+    volumes:
+      - .:/app
+
+    depends_on:
+      - redis
+      - postgres
